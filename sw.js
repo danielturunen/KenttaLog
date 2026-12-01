@@ -1,5 +1,5 @@
 // KenttäLog service worker – offline-tuki välimuistilla.
-const CACHE = "kenttalog-v79";
+const CACHE = "kenttalog-v80";
 const ASSETS = [
   "./",
   "./index.html",

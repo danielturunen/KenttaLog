@@ -13,7 +13,7 @@ import { TAB_ICONS, stationIcon, stationMotif } from "./icons.js";
 
 // ---------- Lista + oma syöte -valitsimet (asema / yksikkö) ----------
 // Sovelluksen versio – pidä samana kuin sw.js:n välimuistiversio.
-const APP_VERSION = "v79";
+const APP_VERSION = "v80";
 
 const CUSTOM = "__custom__";
 
@@ -434,6 +434,7 @@ function stationLineHtml(stationValue, unit, extra = "") {
     <span class="sl-ic">${stationIcon(st, 18)}</span>
     <span class="sl-text">
       <span class="sl-name">${esc(name)}${st ? ` <span class="sc-code">${esc(st.code)}</span>` : ""}${unit ? ` · ${esc(unit)}` : ""}</span>
+      ${st?.subtitle ? `<span class="sl-sub">${esc(st.subtitle)}</span>` : ""}
     </span>
     ${extra}
   </div>`;
@@ -3708,7 +3709,7 @@ function openStationPicker() {
       <div class="st-pick">
         ${STATIONS.map((s) => `<button type="button" class="st-opt ${cur === s ? "on" : ""}" data-st="${esc(stationLabel(s))}" style="--stc:${s.color}">
           <span class="st-ic">${stationIcon(s, 18)}</span>
-          <span class="st-text"><span class="st-name">${esc(s.name)} <span class="sc-code">${esc(s.code)}</span></span></span>
+          <span class="st-text"><span class="st-name">${esc(s.name)} <span class="sc-code">${esc(s.code)}</span></span>${s.subtitle ? `<span class="st-sub">${esc(s.subtitle)}</span>` : ""}</span>
         </button>`).join("")}
       </div>
       ${units.length ? `<label>Yksikkö
