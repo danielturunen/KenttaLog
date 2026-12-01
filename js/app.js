@@ -8,12 +8,12 @@ import { CODE_GROUPS, CODE_MAP, ALL_CODES, URGENCY, PROCEDURES, X_SUBCODES } fro
 import { codeInfo } from "./codeinfo.js";
 import { computeStats, shiftHours, DAYPARTS, WEEKDAYS, effectiveUrgency, weekLabel, countedShifts, countedCalls } from "./stats.js";
 import { ekgWaveSvg } from "./ekgwave.js";
-import { STATIONS, stationLabel, ALL_UNITS, findStation, stationColor, DEFAULT_ACCENT, unitLevel } from "./stations.js";
+import { STATIONS, stationLabel, ALL_UNITS, findStation, stationColor, DEFAULT_ACCENT, unitLevel, isDayUnit } from "./stations.js";
 import { TAB_ICONS, stationIcon, stationMotif } from "./icons.js";
 
 // ---------- Lista + oma syöte -valitsimet (asema / yksikkö) ----------
 // Sovelluksen versio – pidä samana kuin sw.js:n välimuistiversio.
-const APP_VERSION = "v77";
+const APP_VERSION = "v78";
 
 const CUSTOM = "__custom__";
 
@@ -38,7 +38,7 @@ function unitOptionList(units, value) {
   const custom = !!v && !inList;
   return `
     <option value="">– valitse yksikkö –</option>
-    ${list.map((u) => `<option value="${esc(u)}" ${v === u ? "selected" : ""}>${esc(u)}</option>`).join("")}
+    ${list.map((u) => `<option value="${esc(u)}" ${v === u ? "selected" : ""}>${esc(u)}${isDayUnit(u) ? " · päiväyksikkö" : ""}</option>`).join("")}
     <option value="${CUSTOM}" ${custom ? "selected" : ""}>Muu (kirjoita itse)…</option>
   `;
 }
@@ -75,7 +75,9 @@ function wireStationUnit(stationId, unitId, { onStationChange, onUnitChange } = 
     const current = readCombo(unitId);
     unSel.innerHTML = unitOptionList(station?.units, current);
     if (prefill && station && station.units.length && !current) {
-      unSel.value = station.units[0];
+      // Esitäytä ensimmäinen ambulanssi: lääkäriyksikkö (HE10) ja kenttäjohtaja
+      // (HE11) ovat listan alussa mutta harvoin oma vuoro.
+      unSel.value = station.units.find((u) => unitLevel(u) !== null) || station.units[0];
     }
     unCustom.style.display = unSel.value === CUSTOM ? "" : "none";
   }
@@ -674,6 +676,7 @@ function openShiftForm(existing, preset = {}) {
     </label>
     <label>Yksikkö
       ${unitComboHtml("f-unit", s.unit, findStation(s.station)?.units)}
+      <div class="hint" id="f-unithint"></div>
     </label>
     <label>Muistiinpanot / oppimispäiväkirja
       <textarea id="f-notes" rows="3" placeholder="Mitä opit tänään?">${esc(s.notes || "")}</textarea>
@@ -719,11 +722,19 @@ function openShiftForm(existing, preset = {}) {
   });
 
   // tyyppivalinnan logiikka
+  // Päiväyksikkö (12 h) yö- tai muussa vuorossa on todennäköisesti valintavirhe.
+  const updateUnitHint = () => {
+    const type = document.querySelector("#f-type .on")?.dataset.t || "day";
+    const unit = readCombo("f-unit");
+    document.getElementById("f-unithint").textContent = type !== "day" && isDayUnit(unit)
+      ? `${unit} on päiväyksikkö (12 h) – ajaa vain päivävuoroa.` : "";
+  };
   document.querySelectorAll("#f-type button").forEach((b) => {
     b.onclick = () => {
       document.querySelectorAll("#f-type button").forEach((x) => x.classList.remove("on"));
       b.classList.add("on");
       document.getElementById("f-customtimes").style.display = b.dataset.t === "custom" ? "" : "none";
+      updateUnitHint();
     };
   });
   // tasovalinnan logiikka
@@ -733,8 +744,9 @@ function openShiftForm(existing, preset = {}) {
   });
   // asema → suodata yksikkövalinnat; yksikkö → automaattinen taso (HE12=HT, HE13=PT)
   wireStationUnit("f-station", "f-unit", {
-    onUnitChange: (unit) => { const lvl = unitLevel(unit); if (lvl !== null) setHt(lvl); },
+    onUnitChange: (unit) => { const lvl = unitLevel(unit); if (lvl !== null) setHt(lvl); updateUnitHint(); },
   });
+  updateUnitHint();
   // uudessa vuorossa esitäytä taso oletusyksikön mukaan
   if (!existing) { const lvl = unitLevel(readCombo("f-unit")); if (lvl !== null) setHt(lvl); }
 }
@@ -3700,8 +3712,8 @@ function openStationPicker() {
         </button>`).join("")}
       </div>
       ${units.length ? `<label>Yksikkö
-        <div class="seg" id="sp-units">
-          ${units.map((u) => `<button type="button" data-u="${esc(u)}" class="${st.defaultUnit === u ? "on" : ""}">${esc(u)}</button>`).join("")}
+        <div class="seg unit-seg" id="sp-units">
+          ${units.map((u) => `<button type="button" data-u="${esc(u)}" class="${st.defaultUnit === u ? "on" : ""}">${esc(u)}${isDayUnit(u) ? "<small>päivä</small>" : ""}</button>`).join("")}
         </div>
       </label>` : ""}
       <button type="button" class="link-btn" id="sp-clear">Ei oletusasemaa</button>
