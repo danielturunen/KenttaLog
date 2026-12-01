@@ -3,6 +3,7 @@
 // 19.8.2025. Suutarila käyttäjän tiedon mukaan (ohje listaa HE1252:n Malmin
 // alle). code puuttuu asemalta, jolle ohjeissa ei ole AS-numeroa.
 //
+// subtitle = näkyvä lisärivi aseman nimen alla (esim. sivuasema).
 // motif = aseman taustakuvio, joka viittaa aseman erityisosaamiseen. Vain
 // julkisista lähteistä varmistetut (palvelutasopäätös 2024–2026, Konalan
 // avaustiedote 2023, Pelastustieto 6/2012); muut saavat neutraalin kuvion.
@@ -22,7 +23,7 @@ export const STATIONS = [
   { code: "AS.50", name: "Malmi", full: "Malmin pelastusasema", address: "Malmin lentoasema, 00700 Helsinki", units: ["HE1251"], color: "#3b82f6", motif: "mirg" },
   // Malmin sivuasema. Väri Malmin sinisen vaaleampi sävy; erityisosaamista ei
   // ole varmistettu, joten kuvio on neutraali.
-  { code: "AS.51", name: "Suutarila", full: "Suutarilan paloasema", note: "Malmin sivuasema", units: ["HE1252"], color: "#60a5fa" },
+  { code: "AS.51", name: "Suutarila", full: "Suutarilan paloasema", subtitle: "Malmin sivuasema", units: ["HE1252"], color: "#60a5fa" },
   { code: "AS.60", name: "Mellunkylä", full: "Mellunkylän pelastusasema", address: "Linnanpajantie 6, 00950 Helsinki", units: ["HE1261", "HE1363"], color: "#6366f1" },
   { code: "AS.61", name: "Kontula", full: "Kontulan pelastusasema", address: "Lirokuja 6, 00940 Helsinki", units: ["HE1361"], color: "#8b5cf6" },
   // Mellunkylän sivuasema: väri Mellunkylän indigon vaaleampi sävy.
