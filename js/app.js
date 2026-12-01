@@ -13,7 +13,7 @@ import { TAB_ICONS, stationIcon, stationMotif } from "./icons.js";
 
 // ---------- Lista + oma syöte -valitsimet (asema / yksikkö) ----------
 // Sovelluksen versio – pidä samana kuin sw.js:n välimuistiversio.
-const APP_VERSION = "v76";
+const APP_VERSION = "v77";
 
 const CUSTOM = "__custom__";
 

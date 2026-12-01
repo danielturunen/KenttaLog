@@ -1,5 +1,7 @@
 // Helsingin pelastuslaitoksen pelastusasemat ja yksikkötunnukset.
-// Lähde: käyttäjän toimittama asemalista.
+// Lähde: Ensihoidon harjoitteluohje 3/2026 (17.3.2026), AS-numerot ohjeesta
+// 19.8.2025. Suutarila käyttäjän tiedon mukaan (ohje listaa HE1252:n Malmin
+// alle). code puuttuu asemalta, jolle ohjeissa ei ole AS-numeroa.
 //
 // motif = aseman taustakuvio, joka viittaa aseman erityisosaamiseen. Vain
 // julkisista lähteistä varmistetut (palvelutasopäätös 2024–2026, Konalan
@@ -11,7 +13,7 @@
 //   harbor = Herttoniemi, venepelastus ja öljyntorjunta
 
 export const STATIONS = [
-  { code: "AS.10", name: "Kallio", full: "Kallion keskuspelastusasema", address: "Agricolankatu 15, 00530 Helsinki", units: ["HE1211", "HE1311", "HE1312"], color: "#e5484d", motif: "radar" },
+  { code: "AS.10", name: "Kallio", full: "Kallion keskuspelastusasema", address: "Agricolankatu 15, 00530 Helsinki", units: ["HE10", "HE11", "HE1211", "HE1311", "HE1312"], color: "#e5484d", motif: "radar" },
   { code: "AS.20", name: "Erottaja", full: "Erottajan pelastusasema", address: "Korkeavuorenkatu 26, 00130 Helsinki", units: ["HE1321"], color: "#e8731f", motif: "waves" },
   { code: "AS.21", name: "Jätkäsaari", full: "Jätkäsaaren pelastusasema", address: "Tyynenmerenkatu 1, 00220 Helsinki", units: ["HE1322"], note: "Vuoronvaihto Erottajalla", color: "#d8a200" },
   { code: "AS.30", name: "Haaga", full: "Haagan pelastusasema", address: "Vanha Turun maantie 2, 00320 Helsinki", units: ["HE1231"], color: "#46a758" },
@@ -21,8 +23,10 @@ export const STATIONS = [
   // Malmin sivuasema. Väri Malmin sinisen vaaleampi sävy; erityisosaamista ei
   // ole varmistettu, joten kuvio on neutraali.
   { code: "AS.51", name: "Suutarila", full: "Suutarilan paloasema", note: "Malmin sivuasema", units: ["HE1252"], color: "#60a5fa" },
-  { code: "AS.60", name: "Mellunkylä", full: "Mellunkylän pelastusasema", address: "Linnanpajantie 6, 00950 Helsinki", units: ["HE1261", "HE1362", "HE1363"], color: "#6366f1" },
+  { code: "AS.60", name: "Mellunkylä", full: "Mellunkylän pelastusasema", address: "Linnanpajantie 6, 00950 Helsinki", units: ["HE1261", "HE1363"], color: "#6366f1" },
   { code: "AS.61", name: "Kontula", full: "Kontulan pelastusasema", address: "Lirokuja 6, 00940 Helsinki", units: ["HE1361"], color: "#8b5cf6" },
+  // Mellunkylän sivuasema: väri Mellunkylän indigon vaaleampi sävy.
+  { code: "", name: "Vuosaari", full: "Vuosaaren pelastusasema", address: "Siltikuja 1, 00980 Helsinki", units: ["HE1362"], note: "Vuoronvaihto Mellunkylässä", color: "#818cf8" },
   { code: "AS.70", name: "Herttoniemi", full: "Herttoniemen pelastusasema", address: "Sorvaajankatu 16, 00880 Helsinki", units: ["HE1371"], color: "#d6409f", motif: "harbor" },
 ];
 
@@ -35,7 +39,8 @@ export function stationColor(value) {
 }
 
 // Yksikkötunnuksen taso: HE12xx → hoitotaso (true), HE13xx → perustaso (false).
-// Muut → null (ei automaattista päättelyä).
+// Muut → null (ei automaattista päättelyä), esim. HE10 lääkäriyksikkö ja
+// HE11 kenttäjohtaja.
 export function unitLevel(unit) {
   const m = (unit || "").toUpperCase().match(/HE\s*(\d{2})/);
   if (!m) return null;
@@ -44,9 +49,9 @@ export function unitLevel(unit) {
   return null;
 }
 
-// Aseman näyttönimi esim. "Malmi (AS.50)"
+// Aseman näyttönimi esim. "Malmi (AS.50)", tai pelkkä nimi ilman AS-numeroa.
 export function stationLabel(s) {
-  return `${s.name} (${s.code})`;
+  return s.code ? `${s.name} (${s.code})` : s.name;
 }
 
 // Kaikki yksikkötunnukset (litteä lista).
@@ -59,8 +64,9 @@ export function findStation(value) {
   return (
     STATIONS.find((s) => stationLabel(s).toLowerCase() === v) ||
     STATIONS.find((s) => s.name.toLowerCase() === v) ||
-    STATIONS.find((s) => s.code.toLowerCase() === v) ||
-    STATIONS.find((s) => v.includes(s.code.toLowerCase()) || v.includes(s.name.toLowerCase())) ||
+    STATIONS.find((s) => s.code && s.code.toLowerCase() === v) ||
+    // Tyhjä koodi sisältyisi mihin tahansa merkkijonoon, joten se ohitetaan.
+    STATIONS.find((s) => (s.code && v.includes(s.code.toLowerCase())) || v.includes(s.name.toLowerCase())) ||
     null
   );
 }
