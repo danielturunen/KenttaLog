@@ -13,7 +13,7 @@ import { TAB_ICONS, stationIcon, stationMotif } from "./icons.js";
 
 // ---------- Lista + oma syöte -valitsimet (asema / yksikkö) ----------
 // Sovelluksen versio – pidä samana kuin sw.js:n välimuistiversio.
-const APP_VERSION = "v78";
+const APP_VERSION = "v79";
 
 const CUSTOM = "__custom__";
 
@@ -3778,10 +3778,33 @@ if (location.search.includes("reinstall=")) {
 }
 document.querySelectorAll(".tabbar [data-icon]").forEach((el) => { el.innerHTML = TAB_ICONS[el.dataset.icon] || ""; });
 document.getElementById("stationChip").onclick = (e) => { e.preventDefault(); openStationPicker(); };
+// Kertakorjaus: HE1252 toimii Suutarilan sivuasemalla, mutta vanhat vuorot
+// kirjattiin Malmille, kun asemalista vielä niin väitti. Ajetaan kerran
+// (lippu asetuksissa), jottei myöhempi tietoinen Malmi + HE1252 -valinta muutu.
+function migrateHE1252ToSuutarila() {
+  const st = getSettings();
+  if (st.migratedHE1252) return 0;
+  const isOldMalmi = (station, unit) =>
+    (unit || "").trim().toUpperCase() === "HE1252" && findStation(station)?.code === "AS.50";
+  let moved = 0;
+  for (const s of getShifts()) {
+    if (isOldMalmi(s.station, s.unit)) {
+      updateShift(s.id, { station: "Suutarila (AS.51)" });
+      moved++;
+    }
+  }
+  const patch = { migratedHE1252: true };
+  if (isOldMalmi(st.defaultStation, st.defaultUnit)) patch.defaultStation = "Suutarila (AS.51)";
+  updateSettings(patch);
+  return moved;
+}
+const movedToSuutarila = migrateHE1252ToSuutarila();
+
 applyTheme(getSettings().theme);
 applyAccent();
 window.addEventListener("hashchange", route);
 route();
+if (movedToSuutarila) toast(`${movedToSuutarila} HE1252-vuoroa siirretty Malmilta Suutarilaan`, { ms: 6000 });
 
 // Service worker + päivitysbanneri: uusi versio ei enää vaadi hard-refreshiä,
 // vaan sovellus tarjoaa "Päivitä"-napin kun uusi versio on ladattu taustalla.
@@ -3803,9 +3826,13 @@ if ("serviceWorker" in navigator) {
           if (w.state === "installed" && navigator.serviceWorker.controller) offerUpdate(w);
         });
       });
+      // Uudelleenlataus vain kun vanha versio vaihtuu uuteen. Ensiasennuksessa
+      // clients.claim() laukaisee myös controllerchange-tapahtuman, mutta silloin
+      // sivu on jo uusinta versiota eikä turha lataus saa keskeyttää käyttäjää.
+      const hadController = !!navigator.serviceWorker.controller;
       let reloading = false;
       navigator.serviceWorker.addEventListener("controllerchange", () => {
-        if (reloading) return;
+        if (reloading || !hadController) return;
         reloading = true;
         location.reload();
       });
