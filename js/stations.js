@@ -17,7 +17,10 @@ export const STATIONS = [
   { code: "AS.30", name: "Haaga", full: "Haagan pelastusasema", address: "Vanha Turun maantie 2, 00320 Helsinki", units: ["HE1231"], color: "#46a758" },
   { code: "AS.31", name: "Konala", full: "Konalan pelastusasema", address: "Muonamiehentie 13, 00390 Helsinki", units: ["HE1331"], color: "#12a594", motif: "hex" },
   { code: "AS.40", name: "Käpylä", full: "Käpylän pelastusasema", address: "Kullervonkatu 7, 00600 Helsinki", units: ["HE1341", "HE1342"], color: "#0ea5b7" },
-  { code: "AS.50", name: "Malmi", full: "Malmin pelastusasema", address: "Malmin lentoasema, 00700 Helsinki", units: ["HE1251", "HE1252"], color: "#3b82f6", motif: "mirg" },
+  { code: "AS.50", name: "Malmi", full: "Malmin pelastusasema", address: "Malmin lentoasema, 00700 Helsinki", units: ["HE1251"], color: "#3b82f6", motif: "mirg" },
+  // Malmin sivuasema. Väri Malmin sinisen vaaleampi sävy; erityisosaamista ei
+  // ole varmistettu, joten kuvio on neutraali.
+  { code: "AS.51", name: "Suutarila", full: "Suutarilan paloasema", note: "Malmin sivuasema", units: ["HE1252"], color: "#60a5fa" },
   { code: "AS.60", name: "Mellunkylä", full: "Mellunkylän pelastusasema", address: "Linnanpajantie 6, 00950 Helsinki", units: ["HE1261", "HE1362", "HE1363"], color: "#6366f1" },
   { code: "AS.61", name: "Kontula", full: "Kontulan pelastusasema", address: "Lirokuja 6, 00940 Helsinki", units: ["HE1361"], color: "#8b5cf6" },
   { code: "AS.70", name: "Herttoniemi", full: "Herttoniemen pelastusasema", address: "Sorvaajankatu 16, 00880 Helsinki", units: ["HE1371"], color: "#d6409f", motif: "harbor" },
