@@ -54,6 +54,14 @@ export function stationLabel(s) {
   return s.code ? `${s.name} (${s.code})` : s.name;
 }
 
+// Päiväyksiköt: 12 tunnin yksiköt, jotka ajavat vain päivävuoroa. Lähde:
+// AMK:n hoitotason harjoitteluvuorotaulukko (vihreällä merkityt), käyttäjä
+// vahvisti.
+export const DAY_UNITS = new Set(["HE1312", "HE1342", "HE1363"]);
+export function isDayUnit(unit) {
+  return DAY_UNITS.has((unit || "").trim().toUpperCase());
+}
+
 // Kaikki yksikkötunnukset (litteä lista).
 export const ALL_UNITS = STATIONS.flatMap((s) => s.units);
 

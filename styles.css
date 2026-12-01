@@ -387,8 +387,8 @@ a { color: inherit; text-decoration: none; }
 .qc-chip.qc-default b { color: var(--muted); }
 
 /* Potilaan ikäryhmä: segmentti, jossa rajat pienellä alarivillä. */
-.age-seg button { display: flex; flex-direction: column; align-items: center; gap: 1px; line-height: 1.15; padding-block: 7px; }
-.age-seg button small { font-size: .66rem; font-weight: 600; opacity: .7; }
+.age-seg button, .unit-seg button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; line-height: 1.15; padding-block: 7px; }
+.age-seg button small, .unit-seg button small { font-size: .66rem; font-weight: 600; opacity: .7; }
 .meta-pill.age { background: color-mix(in srgb, #0ea5b7 24%, var(--surface)); color: var(--text); }
 
 /* Vielä näkemättä */
