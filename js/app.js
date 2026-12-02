@@ -13,7 +13,7 @@ import { TAB_ICONS, stationIcon, stationMotif } from "./icons.js";
 
 // ---------- Lista + oma syöte -valitsimet (asema / yksikkö) ----------
 // Sovelluksen versio – pidä samana kuin sw.js:n välimuistiversio.
-const APP_VERSION = "v80";
+const APP_VERSION = "v81";
 
 const CUSTOM = "__custom__";
 
@@ -2118,6 +2118,8 @@ function subcodesHtml(code, q) {
     `<div class="subcode"><span class="subcode-c">${esc(c)}</span><span class="subcode-n">${esc(n)}</span></div>`).join("")}</div>`;
 }
 let codeQuery = "";
+const CODE_GROUP_DEFAULT_OPEN = new Set(["eh", "x"]);
+const codeGroupOpen = {};
 function renderCodes() {
   const q = codeQuery.toLowerCase();
   app.innerHTML = `
@@ -2137,9 +2139,22 @@ function renderCodes() {
           `<button type="button" class="coderow" data-code="${esc(code)}"><span class="code" style="--lc:${g.color}">${esc(code)}</span><span class="cname">${esc(name)}</span><span class="coderow-go">›</span></button>${subcodesHtml(code, q)}`).join("")}</div>`;
       }).join("");
       if (!cats) return "";
-      return `<section class="codegroup"><div class="grouphead" style="--lc:${g.color}">${esc(g.label)}</div>${cats}</section>`;
+      // Ryhmät ovat avattavia, koska pelastuksen ja poliisin koodeja on satoja.
+      // Haku avaa kaikki ryhmät, joista löytyy osumia.
+      const total = g.categories.reduce((n, cat) => n + cat.codes.length, 0);
+      const open = q ? true
+        : g.id in codeGroupOpen ? codeGroupOpen[g.id]
+        : CODE_GROUP_DEFAULT_OPEN.has(g.id);
+      return `<details class="codegroup" data-group="${g.id}" ${open ? "open" : ""}>
+        <summary class="grouphead" style="--lc:${g.color}"><span>${esc(g.label)}</span><span class="gh-count">${total}</span></summary>
+        ${cats}
+      </details>`;
     }).join("")}
   `;
+  // Avaus/sulku muistetaan istunnon ajan (haun aikana kaikki osumat näkyvät).
+  app.querySelectorAll("details.codegroup").forEach((d) => {
+    d.addEventListener("toggle", () => { if (!codeQuery) codeGroupOpen[d.dataset.group] = d.open; });
+  });
   const cq = document.getElementById("cq");
   cq.oninput = frameThrottle(() => { codeQuery = cq.value; renderCodes(); restoreFocus("cq"); });
   app.querySelectorAll("[data-code]").forEach((el) => {
