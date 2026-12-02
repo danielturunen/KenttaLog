@@ -13,7 +13,7 @@ import { TAB_ICONS, stationIcon, stationMotif } from "./icons.js";
 
 // ---------- Lista + oma syöte -valitsimet (asema / yksikkö) ----------
 // Sovelluksen versio – pidä samana kuin sw.js:n välimuistiversio.
-const APP_VERSION = "v81";
+const APP_VERSION = "v82";
 
 const CUSTOM = "__custom__";
 
@@ -173,6 +173,11 @@ const INFO_CODE = {
 const INFO_CATEGORY = [
   { test: (c) => /^74\d?$/.test(c) || /^2\d\d$/.test(c), url: EHO + "vamma-liikenneonnettomuus/" },
 ];
+// Poliisin koodeille ei ole sivuja ensihoito-online.fi:ssä; 2xx-kategoriasääntö
+// veisi esim. 241 (rattijuopumus) liikenneonnettomuussivulle.
+function hasInfoPage(code) {
+  return CODE_MAP.get((code || "").toUpperCase())?.groupId !== "pol";
+}
 function infoUrlForCode(code) {
   if (!code) return INFO_BASE;
   if (INFO_CODE[code]) return INFO_CODE[code];
@@ -947,7 +952,7 @@ function openCallForm(shiftId, existing) {
       </datalist>
       <div class="quickcodes" id="c-quick">${quickCodesHtml(c.code)}</div>
       <div class="hint" id="c-codehint">${codeHint(c.code)}</div>
-      <a class="info-link" id="c-info" href="${infoUrlForCode(c.code)}" target="_blank" rel="noopener">ⓘ Lisätiedot ensihoito-online.fi</a>
+      <a class="info-link" id="c-info" href="${infoUrlForCode(c.code)}" target="_blank" rel="noopener" style="${hasInfoPage(c.code) ? "" : "display:none"}">ⓘ Lisätiedot ensihoito-online.fi</a>
     </label>
     <p class="form-note">Voit tallentaa pelkän hälytyskoodin nyt ja täydentää loput myöhemmin.</p>
     <div id="c-guide">${guidanceHtml(c.code, c.urgency)}</div>
@@ -1094,7 +1099,9 @@ function openCallForm(shiftId, existing) {
   const applyCode = () => {
     const code = search.value.trim().toUpperCase();
     document.getElementById("c-codehint").innerHTML = codeHint(code);
-    document.getElementById("c-info").href = infoUrlForCode(code);
+    const infoEl = document.getElementById("c-info");
+    infoEl.href = infoUrlForCode(code);
+    infoEl.style.display = hasInfoPage(code) ? "" : "none";
     refreshGuide();
     document.querySelectorAll("#c-quick .qc-chip").forEach((x) => x.classList.toggle("on", x.dataset.qc === code));
     if (!tcodeEdited) tcodeEl.value = code;
@@ -2147,6 +2154,7 @@ function renderCodes() {
         : CODE_GROUP_DEFAULT_OPEN.has(g.id);
       return `<details class="codegroup" data-group="${g.id}" ${open ? "open" : ""}>
         <summary class="grouphead" style="--lc:${g.color}"><span>${esc(g.label)}</span><span class="gh-count">${total}</span></summary>
+        ${g.note ? `<p class="group-note">${esc(g.note)}</p>` : ""}
         ${cats}
       </details>`;
     }).join("")}
@@ -2168,7 +2176,7 @@ function openCodeInfo(code) {
   const info = CODE_MAP.get(code);
   openModal(`${code}${info ? " · " + info.name : ""}`, `
     ${info ? `<p class="muted">${esc(info.lead)} · ${esc(info.category)}</p>` : ""}
-    <a class="info-link" href="${infoUrlForCode(code)}" target="_blank" rel="noopener">ⓘ Avaa virallinen lisätieto (ensihoito-online.fi)</a>
+    ${hasInfoPage(code) ? `<a class="info-link" href="${infoUrlForCode(code)}" target="_blank" rel="noopener">ⓘ Avaa virallinen lisätieto (ensihoito-online.fi)</a>` : ""}
     ${X_SUBCODES[code] ? `<div class="subcodes-block"><div class="subcodes-h">Tarkenteet (alakoodit)</div>${subcodesHtml(code, "")}</div>` : ""}
     ${guidanceHtml(code)}
   `);
