@@ -1,4 +1,5 @@
-// Ensihoidon tehtäväkoodit (lähde: EH-Info / ehinfo.fi)
+// Hätäkeskuksen tehtäväkoodit. Ensihoito ja X-koodit: EH-Info (ehinfo.fi, verkkotunnus
+// on sittemmin vaihtanut omistajaa). Pelastuksen ja poliisin lähteet ryhmien kohdalla.
 // Ryhmitelty johtovastuun ja tehtäväluokan mukaan.
 
 export const CODE_GROUPS = [
@@ -122,10 +123,22 @@ export const CODE_GROUPS = [
     label: "Pelastusjohtoiset tehtäväluokat ja -koodit",
     lead: "Pelastus",
     color: "#e0563b",
-    // Lähteet: EH-Info (ehinfo.fi); ristiintarkistettu kahdesta hälytyskoodien
-    // jäsennysprojektista (VPKApuri 2022, mepealert 2024). Mukana vain koodit,
-    // joista lähteet ovat yhtä mieltä.
+    // Lähteet: Wikipedia "Luettelo hätäkeskuksen tehtäväluokista" (pelastus-
+    // osio, lähteenä ensihoito-online.fi, luettu 26.5.2026; sivuversio
+    // 27.11.2026), ristiintarkistettu hälytyskoodien jäsennysprojekteista
+    // VPKApuri (2022) ja mepealert (2024). 491 vain VPKApurissa; 492–493
+    // aiemmasta EH-Info-listasta.
+    note: "Lähde: Hätäkeskuksen tehtäväluokat (ensihoito-online.fi 5/2026 Wikipedian kautta), ristiintarkistettu.",
     categories: [
+      {
+        title: "Valmius ja H-tehtävät",
+        codes: [
+          ["H351", "Asemavalmius"],
+          ["H352", "Valmiussiirto"],
+          ["H36", "Tiedoksianto pelastustoimelle (jos ei muuta sopivaa koodia)"],
+          ["H371", "Palo- tai tähystyslento"],
+        ],
+      },
       {
         title: "Ilmoitinlaitehälytys",
         codes: [
@@ -145,7 +158,7 @@ export const CODE_GROUPS = [
           ["202", "Pieni"],
           ["203", "Keskisuuri"],
           ["204", "Suuri"],
-          ["205", "Eläin osallisena"],
+          ["205", "Eläin osallisena (ei henkilövahinkoja)"],
           ["206", "Maan alla, pieni"],
           ["207", "Maan alla, keskisuuri"],
           ["208", "Maan alla, suuri"],
@@ -211,7 +224,7 @@ export const CODE_GROUPS = [
       {
         title: "Maastopalo",
         codes: [
-          ["420", "Savuhavainto, tarkistustehtävä"],
+          ["420", "Savuhavainto, tarkastustehtävä"],
           ["421", "Maastopalo: pieni"],
           ["422", "Maastopalo: keskisuuri"],
           ["423", "Maastopalo: suuri"],
@@ -242,6 +255,9 @@ export const CODE_GROUPS = [
           ["452", "Vaarallisen aineen onnettomuus: keskisuuri"],
           ["453", "Vaarallisen aineen onnettomuus: suuri"],
           ["455", "Vaarallisen aineen onnettomuusvaara"],
+          ["456", "Ydinvoimalaitos: varautumistilanne"],
+          ["457", "Ydinvoimalaitos: laitoshätätilanne"],
+          ["458", "Ydinvoimalaitos: yleishätätilanne"],
         ],
       },
       {
@@ -275,7 +291,8 @@ export const CODE_GROUPS = [
       {
         title: "Muu onnettomuus",
         codes: [
-          ["490", "Onnettomuustilanne maan päällä, epäselvä"],
+          ["49", "Onnettomuustilanne: muu"],
+          ["490", "Onnettomuustilanne maan päällä (epäselvä, koodi tarkentuu)"],
           ["491", "Onnettomuus maan alla: pieni"],
           ["492", "Onnettomuus maan alla: keskisuuri"],
           ["493", "Onnettomuus maan alla: suuri"],
@@ -286,10 +303,17 @@ export const CODE_GROUPS = [
         codes: [
           ["550", "Avunanto: muu"],
           ["551", "Virka-apu toiselle viranomaiselle"],
+          ["552", "Avunanto: tarkistus tms. tehtävä"],
           ["553", "Uhka- tai varuillaolotehtävä"],
           ["554", "Tarkistus- tai varmistustehtävä"],
           ["580", "Eläintehtävä: muu"],
           ["581", "Eläimen pelastaminen"],
+        ],
+      },
+      {
+        title: "Poikkeusolot",
+        codes: [
+          ["901", "Pelastustoimi poikkeusoloissa"],
         ],
       },
     ],
@@ -299,7 +323,32 @@ export const CODE_GROUPS = [
     label: "Poliisijohtoiset tehtäväkoodit",
     lead: "Poliisi",
     color: "#2b6cd4",
+    // Lähde: Wikipedia "Luettelo hätäkeskuksen tehtäväluokista", poliisiosio
+    // (sivuversio 27.11.2026). Artikkeli on merkitty lähteettömäksi ja perustuu
+    // vuoden 2004 luokitukseen (Arvola: 112 hätäkeskuslaitoksen tehtäväluokat),
+    // joten ajantasaisuus on varmistamatta. Pois jätetty:
+    //  - 20–23 ja 40–49 (onnettomuus- ja palokoodit): nykyinen pelastuksen
+    //    luokitus on korvannut ne, ja osalla sama numero tarkoittaa eri asiaa.
+    //  - 55x ja 580–581: samat kuin pelastuksen koodit.
+    //  - 70–93: kuittauskoodit (tehtävän lopputulos, ei tehtävä); 70–73
+    //    törmäisivät lisäksi ensihoidon koodeihin 700–714.
+    note: "Lähde: Wikipedia, perustuu vuoden 2004 luokitukseen. Ajantasaisuutta ei ole voitu varmistaa.",
     categories: [
+      {
+        title: "Henkirikos",
+        codes: [
+          ["01", "Henkirikos (murha, tappo)"],
+          ["012", "Joukkosurma"],
+        ],
+      },
+      {
+        title: "Ryöstö",
+        codes: [
+          ["021", "Ryöstö: henkilöön kohdistunut"],
+          ["022", "Ryöstö: rahalaitos tai kuljetus"],
+          ["023", "Ryöstö: liike, kioski tms."],
+        ],
+      },
       {
         title: "Pahoinpitely, tappelu",
         codes: [
@@ -307,6 +356,343 @@ export const CODE_GROUPS = [
           ["032", "Puukotus"],
           ["033", "Potkiminen, hakkaaminen"],
           ["034", "Tekotapa epäselvä"],
+        ],
+      },
+      {
+        title: "Siveellisyysrikos",
+        codes: [
+          ["040", "Muu siveellisyysrikos"],
+          ["041", "Itsensäpaljastaja"],
+          ["042", "Lapsen seksuaalinen riisto"],
+          ["043", "Aikuisen väkisinmakaaminen"],
+        ],
+      },
+      {
+        title: "Pommiuhkaus",
+        codes: [
+          ["050", "Pommiuhkaus: muu"],
+          ["051", "Pommiuhkaus: julkinen laitos tai diplomaattisuojaa nauttiva"],
+          ["052", "Pommiuhkaus: kulkuneuvo"],
+        ],
+      },
+      {
+        title: "Viranomainen uhattuna",
+        codes: [
+          ["06", "Viranomainen uhattuna"],
+          ["066", "Viranomainen uhattuna: hätäkutsu Virve-radiolla"],
+        ],
+      },
+      {
+        title: "Huumerikos",
+        codes: [
+          ["07", "Huumerikos"],
+        ],
+      },
+      {
+        title: "Kaappaustilanne",
+        codes: [
+          ["080", "Kaappaustilanne: muu kaappaus"],
+          ["081", "Kaappaustilanne: henkilön kaappaus"],
+          ["082", "Kaappaustilanne: ilma-aluskaappaus"],
+          ["083", "Kaappaustilanne: muun ajoneuvon kaappaus"],
+        ],
+      },
+      {
+        title: "Muu hengen ja terveyden suoja",
+        codes: [
+          ["09", "Muu hengen ja terveyden suojaan kohdistuva tehtävä"],
+        ],
+      },
+      {
+        title: "Hälytys hälytyslaitteesta",
+        codes: [
+          ["101", "Hälytys hälytyslaitteesta"],
+          ["102", "Hälytyslaitteen huolto"],
+        ],
+      },
+      {
+        title: "Murto",
+        codes: [
+          ["110", "Murto: muu kohde"],
+          ["111", "Murto: asuntomurto"],
+          ["112", "Murto: kellarimurto"],
+          ["113", "Murto: liike, toimisto, varasto, kioski tms."],
+        ],
+      },
+      {
+        title: "Varkaus, vahingonteko, petos",
+        codes: [
+          ["12", "Varkaus"],
+          ["13", "Myymälävarkaus"],
+          ["14", "Moottoriajoneuvovarkaus, luvaton käyttöönotto"],
+          ["15", "Vahingonteko, ilkivalta"],
+          ["16", "Petos"],
+          ["19", "Muu omaisuuden suojaan kohdistuva tehtävä"],
+        ],
+      },
+      {
+        title: "Erehdyttäminen",
+        codes: [
+          ["170", "Erehdyttäminen: muu"],
+          ["171", "Erehdyttäminen: viranomaisen erehdyttäminen"],
+          ["172", "Erehdyttäminen: järjestysmiehen tms. erehdyttäminen"],
+        ],
+      },
+      {
+        title: "Liikennejuopumus ja liikenne",
+        codes: [
+          ["24", "Liikennejuopumus (rattijuoppo)"],
+          ["241", "Liikennejuopumus, epäilty"],
+          ["25", "Liikenteen ohjaus tai järjestely"],
+          ["26", "Virheellinen pysäköinti"],
+          ["29", "Muu liikenteestä johtuva tehtävä"],
+          ["291", "Takaa-ajo"],
+        ],
+      },
+      {
+        title: "Maasto- ja vesiliikenne",
+        codes: [
+          ["272", "Maastoliikenne: muu maastotehtävä"],
+          ["280", "Vesiliikenne: muu"],
+          ["281", "Vesiliikenne: vaaran tai haitan aiheuttaminen"],
+          ["282", "Vesiliikenne: vesikulkuneuvon häiritsevä käyttö"],
+          ["283", "Vesiliikenne: vaarallinen esine"],
+        ],
+      },
+      {
+        title: "Sairaskohtaus (vanha luokitus)",
+        codes: [
+          ["300", "Muu sairaskohtaus"],
+          ["301", "Verenvuoto suusta, nenästä tai korvasta"],
+          ["302", "Verenvuoto emättimestä tai peräaukosta"],
+          ["303", "Muu verenvuoto (esim. säärihaava)"],
+          ["304", "Sokeritautiin liittyvä hidas tajunnantason aleneminen"],
+          ["305", "Kouristelu ja/tai sen jälkeinen tajunnantason aleneminen"],
+          ["306", "Mahakipu"],
+          ["307", "Pää- tai niskakipu"],
+          ["308", "Pahoinvointi, oksentelu, ripuli tms."],
+          ["309", "Ohimennyt kohtaus, halvaus, pyörtyminen, heikentynyt yleistila tms."],
+        ],
+      },
+      {
+        title: "Tapaturma (vanha luokitus)",
+        codes: [
+          ["310", "Muu tapaturma tai onnettomuus"],
+          ["311", "Putoaminen, iskeytyminen kovalle alustalle"],
+          ["312", "Puristuksiin tai alle jääminen"],
+          ["313", "Isku, kaatuminen, kieriminen, vääntyminen"],
+          ["314", "Kaasumyrkytys"],
+          ["315", "Muu myrkytys, lääkkeiden yliannostus"],
+          ["316", "Palaminen, ylilämpöisyys tai paleltuma, alilämpöisyys"],
+          ["317", "Säteilyn tai syövyttävän aineen aiheuttama palo- tai paleltumavamma"],
+          ["318", "Sähköisku"],
+          ["319", "Eläimen pisto tai purema"],
+        ],
+      },
+      {
+        title: "Hätätilapotilas (vanha luokitus)",
+        codes: [
+          ["320", "Muu hätätila"],
+          ["321", "Elottomuus"],
+          ["322", "Tajuttomuus"],
+          ["323", "Rintakipu, hengitysvaikeus"],
+          ["324", "Epäselvä sydänoire (esim. kivuton rytmihäiriö)"],
+          ["325", "Ilmatie-este (esim. vieras esine, kurkun tulehdus)"],
+          ["326", "Kuristuminen, hirttäytyminen"],
+          ["327", "Hukkuminen"],
+          ["328", "Yliherkkyysreaktio"],
+          ["329", "Synnytys"],
+        ],
+      },
+      {
+        title: "Mielenterveys, päihteet, häiriökäyttäytyminen",
+        codes: [
+          ["33", "Mielisairas"],
+          ["34", "Päihtynyt henkilö"],
+          ["35", "Häiriökäyttäytyminen"],
+        ],
+      },
+      {
+        title: "Kotihälytys",
+        codes: [
+          ["360", "Kotihälytys: muu syy"],
+          ["361", "Kotihälytys: perheväkivalta"],
+          ["362", "Kotihälytys: päihtynyt häiriöksi"],
+          ["363", "Kotihälytys: häiritsevä meteli tms."],
+        ],
+      },
+      {
+        title: "Kuollut henkilö",
+        codes: [
+          ["37", "Kuollut henkilö"],
+        ],
+      },
+      {
+        title: "Kadonnut tai hoidosta karannut henkilö",
+        codes: [
+          ["380", "Kadonnut tai karannut: muu syy"],
+          ["381", "Kadonnut tai karannut: lapsi tai nuori"],
+          ["382", "Kadonnut tai karannut: vanhus tai kehitysvammainen"],
+          ["383", "Kadonnut tai karannut: otettu huostaan, muistamaton tms."],
+          ["384", "Kadonnut tai karannut: luvatta poistunut"],
+          ["386", "Kadonnut tai karannut: maastoon tai taajamaan eksynyt"],
+        ],
+      },
+      {
+        title: "Muu yksilön suojaan kohdistuva tehtävä",
+        codes: [
+          ["390", "Muu pelastustehtävä"],
+          ["391", "Ihmisen pelastaminen vedestä"],
+          ["392", "Ihmisen pelastaminen puristuksista"],
+          ["393", "Ihmisen pelastaminen ylhäältä tai alhaalta"],
+          ["394", "Epäselvä kiireellinen sairaankuljetus, sairaalasiirto"],
+          ["395", "Kiireetön sairaankuljetuspyyntö, sairaalasiirto"],
+          ["396", "Itsemurhayritys tai -uhka"],
+          ["397", "Ilmoitus turvapuhelimesta"],
+        ],
+      },
+      {
+        title: "Kuljetustehtävä",
+        codes: [
+          ["500", "Kuljetustehtävä: muu"],
+          ["501", "Kiinniotetun kuljetus"],
+          ["502", "Vangin kuljetus"],
+          ["503", "Oikeuteen vienti"],
+          ["504", "Muu henkilökuljetus"],
+          ["505", "Tavarakuljetus"],
+        ],
+      },
+      {
+        title: "Henkilöhaku, kotietsintä",
+        codes: [
+          ["510", "Muu haku, etsintä tms."],
+          ["511", "Etsintäkuulutetun haku"],
+          ["512", "Nouto kuulusteluun"],
+          ["513", "Haasteen tiedoksianto"],
+          ["514", "Kotietsintä"],
+        ],
+      },
+      {
+        title: "Vartiointi ja saattue",
+        codes: [
+          ["520", "Vartiointitehtävä: muu"],
+          ["521", "Lähetystö- yms. vartiointipalvelu"],
+          ["522", "Epäillyn sairaala- tms. vartiointitehtävä"],
+          ["530", "Saattuetehtävä: muu turvaamistehtävä"],
+          ["531", "Saattuetehtävä: vetotehtävä"],
+          ["532", "Saattuetehtävä: reittimiehitys"],
+        ],
+      },
+      {
+        title: "Sosiaalitehtävä",
+        codes: [
+          ["540", "Muu sosiaalitehtävä"],
+          ["541", "Perhekriisi: avioero, kasvatusriidat, väsymys perhetilanteeseen"],
+          ["542", "Ihmissuhdevaikeudet: yksinäisyys, pelot, ahdistus, avuttomuus tms."],
+          ["543", "Henkinen väkivalta"],
+          ["544", "Riidat lasten huollosta ja tapaamisesta"],
+          ["545", "Hoidon laiminlyönti, heitteillejättö"],
+          ["546", "Lapsen tai nuoren erityisvaikeudet"],
+          ["547", "Pakolaisuus, turvapaikan haku, äkillinen muutto"],
+          ["548", "Asunnon puute: toimeenpantu häätö, yösijan puute"],
+          ["549", "Toimeentulovaikeudet, kiireellinen avun tarve, nälkä"],
+        ],
+      },
+      {
+        title: "Koirapartio",
+        codes: [
+          ["560", "Koirapartio: muu etsintätehtävä"],
+          ["561", "Koirapartio: kiinniotto"],
+          ["562", "Koirapartio: huume-etsintä"],
+          ["563", "Koirapartio: tepotehtävä"],
+          ["564", "Koirapartio: jäljestys"],
+          ["565", "Koirapartio: henkilöetsintä"],
+          ["566", "Koirapartio: esine-etsintä"],
+          ["567", "Koirapartio: kuolleen etsintä"],
+          ["568", "Koirapartio: PR-toiminta"],
+        ],
+      },
+      {
+        title: "Yleisötilaisuus",
+        codes: [
+          ["570", "Yleisötilaisuus: muu"],
+          ["571", "Yleisötilaisuus: huvitilaisuus"],
+          ["572", "Yleisötilaisuus: urheilutilaisuus"],
+          ["573", "Yleisötilaisuus: mielenosoitus"],
+        ],
+      },
+      {
+        title: "Eläintehtävä ja muu erityistehtävä",
+        codes: [
+          ["582", "Eläintehtävä: eläimen kiinniotto"],
+          ["583", "Eläintehtävä: eläinrääkkäys"],
+          ["590", "Muu erityistehtävä"],
+          ["591", "Huoltotehtävä"],
+        ],
+      },
+      {
+        title: "Tutkinta",
+        codes: [
+          ["600", "Tutkinta: muu"],
+          ["601", "Tekninen tutkinta"],
+          ["602", "Väkivaltarikostutkinta"],
+          ["603", "Omaisuusrikostutkinta"],
+          ["604", "Huumerikostutkinta"],
+          ["605", "Virka-apututkinta"],
+        ],
+      },
+      {
+        title: "Järjestyksen valvonta",
+        codes: [
+          ["610", "Järjestyksen valvonta: muutoin"],
+          ["611", "Järjestyksen valvonta: autopartiossa"],
+          ["612", "Järjestyksen valvonta: jalkaisin"],
+          ["613", "Järjestyksen valvonta: ratsain"],
+          ["614", "Järjestyksen valvonta: polkupyörällä"],
+        ],
+      },
+      {
+        title: "Liikennevalvonta",
+        codes: [
+          ["620", "Liikennevalvonta: muu"],
+          ["621", "Liikennejuopumusvalvonta"],
+          ["622", "Nopeusvalvonta"],
+          ["623", "Ajotapavalvonta"],
+          ["624", "Kunto, kuormitus, asiakirjat"],
+          ["625", "Kevyen liikenteen valvonta"],
+          ["626", "Liikennevalovalvonta"],
+          ["627", "Risteysajo- ja suojatievalvonta"],
+          ["628", "Liikennemerkkivalvonta"],
+          ["629", "Turvalaitevalvonta (turvavyöt yms.)"],
+        ],
+      },
+      {
+        title: "Maahantulo- ja rajavalvonta",
+        codes: [
+          ["670", "Maahantulo- ja maastalähtövalvonta: muu ulkomaalaisvalvonta"],
+          ["671", "Maahantulovalvonta: raja-alueella"],
+          ["672", "Maahantulovalvonta: merialueella"],
+          ["673", "Maahantulovalvonta: satama-alueella"],
+          ["674", "Maahantulovalvonta: lentoasemalla"],
+          ["68", "Rajavartiointi ja valvonta"],
+        ],
+      },
+      {
+        title: "Muu valvonta ja ennaltaehkäisevä toiminta",
+        codes: [
+          ["63", "Vesiliikennevalvonta"],
+          ["64", "Maastoliikennevalvonta"],
+          ["65", "Esittely-, neuvonta- tai koulutustilaisuus"],
+          ["66", "Sidosryhmäyhteistyö"],
+          ["690", "Muu valvonta ja ennaltaehkäisevä toiminta"],
+          ["691", "Tauolla"],
+          ["692", "Rikosilmoituksen teko"],
+          ["693", "Kuulustelu"],
+          ["694", "Tuomioistuimessa"],
+          ["695", "Huollossa"],
+          ["696", "Koulutuksessa"],
+          ["697", "Sijaisuus"],
+          ["698", "Osastolla tms."],
         ],
       },
     ],

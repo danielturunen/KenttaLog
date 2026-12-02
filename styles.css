@@ -323,6 +323,7 @@ a { color: inherit; text-decoration: none; }
 .grouphead::-webkit-details-marker { display: none; }
 .grouphead::after { content: "›"; margin-left: 4px; color: var(--muted); font-size: 1.2rem; line-height: 1; transition: transform .15s; }
 .codegroup[open] > .grouphead::after { transform: rotate(90deg); }
+.group-note { margin: 10px 4px 0; font-size: .78rem; color: var(--muted); line-height: 1.4; }
 .gh-count { margin-left: auto; font-size: .76rem; font-weight: 700; color: var(--muted); background: var(--surface); padding: 2px 9px; border-radius: 999px; }
 .codecat { margin: 12px 0; }
 .codecat h3 { font-size: .82rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 14px 4px 7px; }
