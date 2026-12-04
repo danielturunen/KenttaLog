@@ -907,6 +907,58 @@ h1 { font-size: 2rem; font-weight: 800; letter-spacing: -.03em; line-height: 1.0
 }
 .st-text { display: flex; flex-direction: column; line-height: 1.25; min-width: 0; }
 
+/* ---------- Tilastot: välilehdet ja porautuminen ---------- */
+/* Viisi osiota tasajaettuna: kaikki näkyvät kerralla ilman vieritystä. */
+.stats-tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin: 2px 0 14px; }
+.stats-tabs button { padding: 9px 2px; font-size: .8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kpis-2nd { margin-top: 8px; }
+.kpi-drill { font: inherit; color: inherit; cursor: pointer; border: 1px solid var(--hair); }
+.kpi-drill:active, .drill-row:active, .drill-call:active, .shift-row:active, .note-row:active, .ranked.drill:active { transform: scale(.985); }
+
+/* Porautuva rivi: nimi, palkki ja määrä; koko rivi on painike. */
+.drill-row, .ranked.drill, .shift-row, .note-row {
+  appearance: none; width: 100%; text-align: left; font: inherit; color: inherit; background: none;
+  border: none; border-bottom: 1px solid var(--hair); cursor: pointer; transition: background .12s;
+}
+.drill-row:last-child, .ranked.drill:last-child, .shift-row:last-child, .note-row:last-child { border-bottom: none; }
+.drill-row:hover, .shift-row:hover, .note-row:hover, .ranked.drill:hover { background: color-mix(in srgb, var(--text) 4%, transparent); }
+.drill-row { display: flex; align-items: center; gap: 10px; padding: 11px 14px; }
+.dr-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+.dr-label { font-weight: 600; line-height: 1.3; }
+.dr-code { font-variant-numeric: tabular-nums; margin-right: 2px; }
+.dr-bar { display: block; height: 5px; flex: none; }
+.dr-bar .barfill { display: block; }
+.dr-subs { font-size: .76rem; color: var(--muted); font-weight: 600; }
+.drill-row .rcount, .ranked.drill .rcount { margin-left: 0; }
+.ranked.drill .rcount { margin-left: auto; }
+.rec-unit { min-width: 0; }
+.urg-mini { display: flex; height: 5px; border-radius: 999px; overflow: hidden; max-width: 140px; gap: 1px; }
+
+/* Keikka porautumislistassa. */
+.drill-list { display: flex; flex-direction: column; gap: 6px; }
+.drill-call {
+  appearance: none; display: flex; align-items: center; gap: 11px; width: 100%; text-align: left; font: inherit; color: inherit;
+  background: var(--surface); border: 1px solid var(--hair); border-radius: var(--radius-sm); padding: 10px 12px; cursor: pointer;
+}
+.urg.sm { width: 30px; height: 30px; border-radius: 9px; font-size: .9rem; flex: none; background: var(--surface-2); }
+.dc-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.dc-top { font-size: .95rem; line-height: 1.3; }
+.dc-meta { font-size: .78rem; color: var(--muted); line-height: 1.35; }
+.show-all { width: 100%; margin-top: 10px; }
+
+/* Vuorolista. */
+.shift-row { display: flex; align-items: center; gap: 10px; padding: 11px 14px; border-left: 3px solid var(--sc); }
+.sr-date { display: flex; flex-direction: column; min-width: 0; flex: 1; line-height: 1.3; }
+.sr-date small { color: var(--muted); font-size: .76rem; font-weight: 600; }
+.sr-nums { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 10px; font-size: .78rem; color: var(--muted); max-width: 58%; }
+.sr-nums b { color: var(--text); font-variant-numeric: tabular-nums; }
+.sr-a b { color: #d6332e; }
+
+/* Oppimispäiväkirja. */
+.note-row { display: flex; flex-direction: column; gap: 3px; padding: 11px 14px; }
+.nr-head { font-size: .76rem; color: var(--muted); font-weight: 600; }
+.nr-text { font-size: .92rem; line-height: 1.45; white-space: pre-wrap; }
+
 /* ---------- Saavutettavuus: liike, läpinäkyvyys, kontrasti ----------
    Käyttöjärjestelmän asetukset ohittavat sovelluksen oletukset. Vähennetty
    liike ei tarkoita palautteen poistamista, vaan lempeämpää muotoa: ristiin
@@ -921,7 +973,8 @@ h1 { font-size: 2rem; font-weight: 800; letter-spacing: -.03em; line-height: 1.0
   }
   /* Painallus saa yhä näkyä – se on palautetta, ei koristetta. */
   .btn:active, .card:active, .call:active, .qc-chip:active,
-  .theme-card:active, .ekg-card:active, .fab:active, .reminder:active, .dq:active { transform: none; }
+  .theme-card:active, .ekg-card:active, .fab:active, .reminder:active, .dq:active,
+  .kpi-drill:active, .drill-row:active, .drill-call:active, .shift-row:active, .note-row:active, .ranked.drill:active { transform: none; }
   .tabbar a.active .ti { transform: none; }
   .modal { transition: opacity .18s ease !important; }
 }

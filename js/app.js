@@ -13,7 +13,7 @@ import { TAB_ICONS, stationIcon, stationMotif } from "./icons.js";
 
 // ---------- Lista + oma syöte -valitsimet (asema / yksikkö) ----------
 // Sovelluksen versio – pidä samana kuin sw.js:n välimuistiversio.
-const APP_VERSION = "v82";
+const APP_VERSION = "v83";
 
 const CUSTOM = "__custom__";
 
@@ -919,7 +919,9 @@ function renderShiftSummary(id) {
 }
 
 // ---------- Keikan lisäys / muokkaus ----------
-function openCallForm(shiftId, existing) {
+// opts.afterChange: mitä tehdään tallennuksen/poiston jälkeen. Oletuksena
+// palataan vuoron näkymään; tilastoista avattaessa piirretään tilastot.
+function openCallForm(shiftId, existing, opts = {}) {
   const settings = getSettings();
   const c = existing || { time: nowTime(), urgency: "", disposition: "" };
   let photos = (c.photos || []).slice();
@@ -1049,6 +1051,7 @@ function openCallForm(shiftId, existing) {
       if (existing) updateCall(shiftId, existing.id, patch);
       else addCall(shiftId, patch);
       closeModal();
+      if (opts.afterChange) { opts.afterChange(); return; }
       // Etusivun Tänään-kortista tultaessa hash on vielä "#/" → siirry vuoroon
       if (location.hash.startsWith("#shift/")) renderShiftDetail(shiftId);
       else location.hash = `#shift/${shiftId}`;
@@ -1059,13 +1062,14 @@ function openCallForm(shiftId, existing) {
       action: () => {
         // Ei confirm-dialogia: poisto on peruttavissa Kumoa-napilla (6 s)
         const removed = structuredClone(existing);
+        const refresh = opts.afterChange || (() => renderShiftDetail(shiftId));
         deleteCall(shiftId, existing.id);
         closeModal();
-        renderShiftDetail(shiftId);
+        refresh();
         toast("Keikka poistettu", {
           label: "Kumoa",
           ms: 6000,
-          action: () => { addCall(shiftId, removed); renderShiftDetail(shiftId); },
+          action: () => { addCall(shiftId, removed); refresh(); },
         });
       },
     } : null,
@@ -1558,108 +1562,33 @@ function renderStats() {
     wireStatsPeriod();
     return;
   }
-  const urgSegments = ["A", "B", "C", "D"].map((k) => ({ label: k, value: s.byUrgency[k] || 0, color: URGENCY[k].color }));
-  const leadSegments = Object.entries(s.byLead).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ label: k, value: v, color: leadColor(k) }));
+  const calls = periodCalls();
+  const shifts = periodShifts();
+  statsDrill = new Map();
+  const section = STATS_SECTIONS.some(([id]) => id === statsSection) ? statsSection : "overview";
+  const body = {
+    overview: () => statsOverviewHtml(s, calls, shifts),
+    tasks: () => statsTasksHtml(s, calls),
+    patients: () => statsPatientsHtml(s, calls),
+    procedures: () => statsProceduresHtml(s, calls, shifts),
+    time: () => statsTimeHtml(s),
+  }[section]();
 
   app.innerHTML = `
     <header class="page-head"><h1>Tilastot</h1></header>
     ${periodBar}
+    <nav class="seg stats-tabs" aria-label="Tilastojen osiot">
+      ${STATS_SECTIONS.map(([id, label]) => `<button type="button" class="${section === id ? "on" : ""}" data-sec="${id}">${label}</button>`).join("")}
+    </nav>
     <div class="stats-swipe"><div class="swipe-body">
     ${statsPeriodNote()}
-
-    <div class="kpis kpis-4">
-      ${kpi(s.shiftCount, "vuoroa")}
-      ${kpi(s.callCount, "keikkaa")}
-      ${kpi(s.hoursLogged + " h", "tuntia")}
-      ${kpi(s.callsPerShift, "keikkaa / vuoro")}
-    </div>
-
-    ${internshipHtml(s)}
-
-    ${insightsHtml(s)}
-
-    ${goalsSectionHtml(s)}
-
-    ${unseenHtml()}
-
-    ${achievementsHtml(s)}
-
-    <h2 class="block-h">Aktiivisuuskartta <span class="block-sub">viimeiset 15 viikkoa</span></h2>
-    <div class="card">${heatmapHtml(s)}</div>
-
-    <h2 class="block-h">Aktiivisuus ajan myötä</h2>
-    <div class="seg toggle-seg" id="act-toggle">
-      <button type="button" data-m="day" class="${statsActivityMode === "day" ? "on" : ""}">Päivittäin</button>
-      <button type="button" data-m="week" class="${statsActivityMode === "week" ? "on" : ""}">Viikoittain</button>
-    </div>
-    <div class="card chart-card">${activityChartHtml(s)}</div>
-
-    <h2 class="block-h">Keikat kellonajoittain</h2>
-    <div class="card chart-card">
-      ${hourHistHtml(s.hourHist, "var(--primary)")}
-      ${s.untimedCalls ? `<p class="muted small">${s.untimedCalls} keikkaa ilman kellonaikaa ei näy tässä.</p>` : ""}
-    </div>
-
-    <h2 class="block-h">Vuorokaudenaika × kiireellisyys</h2>
-    <p class="muted small">Mihin aikaan tulee minkä kiireellisyyden ja tyyppisiä tehtäviä. Kuljetetuilla potilailla kiireellisyys on kuljetuksen kiireellisyys.</p>
-    <div class="card">${daypartHtml(s.dayparts)}</div>
-
-    <h2 class="block-h">Viikonpäivät</h2>
-    <div class="card chart-card">${weekdayHtml(s.weekdayHist)}</div>
-
-    ${s.shiftTypeCount.night ? `
-    <h2 class="block-h">Päivä- vs. yövuoro</h2>
-    <div class="cmp-grid">${shiftTypeHtml(s)}</div>` : ""}
-
-    <h2 class="block-h">Kuljetus</h2>
-    <div class="ring-wrap">
-      <div class="ring" style="--p:${s.transportRate}"><span>${s.transportRate}%</span></div>
-      <div class="ring-info">
-        <h3>${s.transported} / ${s.callCount} kuljetettu</h3>
-        <p class="muted">${s.callsPerShift} keikkaa / vuoro · ${s.callCount - s.transported} ei kuljetusta</p>
-      </div>
-    </div>
-
-    ${ageHtml(s)}
-
-    <h2 class="block-h">Kiireellisyys</h2>
-    <p class="muted small">Kuljetetuilla kuljetuksen kiireellisyys, muilla hälytysaste.</p>
-    <div class="card">${donutHtml(urgSegments, { center: s.callCount, sub: "keikkaa" })}</div>
-
-    ${leadSegments.length > 1 ? `
-    <h2 class="block-h">Johtovastuu</h2>
-    <div class="card">${donutHtml(leadSegments, { center: s.callCount, sub: "keikkaa" })}</div>` : ""}
-
-    <h2 class="block-h">Hälytys → kuljetus</h2>
-    ${s.compare.total ? `
-      <div class="kpis">
-        ${kpi(s.compare.changeRate + " %", "kiireellisyys muuttui")}
-        ${kpi(s.compare.urgDown, "laski (esim. B→C)")}
-        ${kpi(s.compare.urgUp, "nousi (esim. C→B)")}
-      </div>
-      <p class="muted" style="margin-top:10px">${s.compare.urgSame}/${s.compare.total} kuljetuksessa kiireellisyys pysyi samana · koodi muuttui ${s.compare.codeChanged} kertaa</p>
-      ${s.compare.topTransitions.length ? `<div class="list compact" style="margin-top:10px">
-        ${s.compare.topTransitions.map(([k, n]) => `<div class="ranked"><span class="cname">${esc(k)}</span><span class="rcount">${n}</span></div>`).join("")}
-      </div>` : ""}
-    ` : `<p class="muted">Ei vielä kuljetuksia, joissa sekä hälytys- että kuljetusaste on kirjattu.</p>`}
-
-    <h2 class="block-h">Yleisimmät tehtäväkoodit</h2>
-    <div class="list compact">
-      ${s.topCodes.length ? s.topCodes.map((c) => `<div class="ranked"><span class="code">${esc(c.code)}</span> <span class="cname">${esc(c.name)}</span><span class="rcount">${c.n}</span></div>`).join("") : `<p class="muted">Ei dataa.</p>`}
-    </div>
-
-    <h2 class="block-h">Kuljetuskohteet</h2>
-    <div class="list compact">
-      ${s.topDest.length ? s.topDest.map(([d, n]) => `<div class="ranked"><span class="cname">${esc(d)}</span><span class="rcount">${n}</span></div>`).join("") : `<p class="muted">Ei kuljetuksia.</p>`}
-    </div>
-
-    <h2 class="block-h">Merkittävät tapaukset / toimenpiteet</h2>
-    <div class="list compact">
-      ${s.topTags.length ? s.topTags.map(([t, n]) => `<div class="ranked"><span class="cname">${esc(t)}</span><span class="rcount">${n}</span></div>`).join("") : `<p class="muted">Ei merkintöjä vielä.</p>`}
-    </div>
+    ${body}
     </div></div>
   `;
 
+  app.querySelectorAll("[data-sec]").forEach((b) => {
+    b.onclick = () => { statsSection = b.dataset.sec; renderStats(); app.scrollTop = 0; };
+  });
   const toggle = document.getElementById("act-toggle");
   if (toggle) toggle.querySelectorAll("button").forEach((b) => {
     b.onclick = () => { statsActivityMode = b.dataset.m; renderStats(); };
@@ -1667,7 +1596,320 @@ function renderStats() {
   app.querySelectorAll("[data-unseen]").forEach((b) => {
     b.onclick = () => openCodeInfo(b.dataset.unseen);
   });
+  app.querySelectorAll("[data-drill]").forEach((b) => {
+    b.onclick = () => openDrillSheet(b.dataset.drill);
+  });
+  app.querySelectorAll("[data-ref]").forEach((b) => {
+    b.onclick = () => openCallFromStats(b.dataset.ref);
+  });
+  app.querySelectorAll("[data-goshift]").forEach((b) => {
+    b.onclick = () => { location.hash = `#shift/${b.dataset.goshift}`; };
+  });
+  const allShifts = document.getElementById("st-allshifts");
+  if (allShifts) allShifts.onclick = () => { statsShowAllShifts = true; renderStats(); };
   wireStatsPeriod();
+}
+
+// ---------- Tilastojen osiot ----------
+// Jokainen luku on porautuva: napautus avaa listan niistä keikoista, joista
+// luku koostuu, ja keikan voi avata siitä suoraan.
+const STATS_SECTIONS = [
+  ["overview", "Yleiskuva"],
+  ["tasks", "Tehtävät"],
+  ["patients", "Potilaat"],
+  ["procedures", "Taidot"],
+  ["time", "Aika"],
+];
+let statsSection = "overview";
+let statsShowAllShifts = false;
+let statsDrill = new Map();
+
+function periodCalls() {
+  const f = statsFilterFn();
+  return countedCalls().filter((c) => !f || f(c.shift?.date || ""));
+}
+function periodShifts() {
+  const f = statsFilterFn();
+  return countedShifts().filter((s) => !f || f(s.date || ""));
+}
+// Ryhmittele keikat avaimen mukaan; tyhjä avain jätetään pois.
+function groupCalls(calls, keyFn) {
+  const m = new Map();
+  for (const c of calls) {
+    const keys = [].concat(keyFn(c)).filter(Boolean);
+    for (const k of keys) (m.get(k) || m.set(k, []).get(k)).push(c);
+  }
+  return [...m.entries()].sort((a, b) => b[1].length - a[1].length || String(a[0]).localeCompare(String(b[0]), "fi"));
+}
+function drillAttr(title, calls, sub = "") {
+  const id = `d${statsDrill.size}`;
+  statsDrill.set(id, { title, calls, sub });
+  return `data-drill="${id}"`;
+}
+// Rivi, jossa nimi, valinnainen palkki ja määrä; napautus avaa keikat.
+function drillRowHtml(label, calls, { code = "", color = "var(--primary)", max = 0, extra = "", title = "" } = {}) {
+  const n = calls.length;
+  const w = max ? Math.max(3, Math.round((n / max) * 100)) : 0;
+  return `<button type="button" class="drill-row" ${drillAttr(title || label, calls)}>
+    <span class="dr-main">
+      <span class="dr-label">${code ? `<b class="dr-code" style="color:${color}">${esc(code)}</b> ` : ""}${esc(label)}</span>
+      ${extra}
+      ${max ? `<span class="bartrack dr-bar"><span class="barfill" style="width:${w}%;background:${color}"></span></span>` : ""}
+    </span>
+    <span class="rcount">${n}</span><span class="coderow-go">›</span>
+  </button>`;
+}
+// Kiireellisyysjakauma pienenä pinottuna palkkina (A–D).
+function urgMiniHtml(calls) {
+  const by = { A: 0, B: 0, C: 0, D: 0 };
+  for (const c of calls) { const u = effectiveUrgency(c); if (by[u] != null) by[u]++; }
+  const tot = by.A + by.B + by.C + by.D;
+  if (!tot) return "";
+  return `<span class="urg-mini" title="A ${by.A} · B ${by.B} · C ${by.C} · D ${by.D}">${["A", "B", "C", "D"].map((k) =>
+    by[k] ? `<span style="flex:${by[k]};background:${URGENCY[k].color}"></span>` : "").join("")}</span>`;
+}
+function drillCallHtml(c) {
+  const eu = effectiveUrgency(c);
+  const u = URGENCY[eu];
+  const name = c.codeName || CODE_MAP.get(c.code)?.name || "";
+  const meta = [
+    `${dayLabel(c.shift.date)}${c.time ? " " + esc(c.time) : ""}`,
+    esc(dispositionShort(c)) + (c.destination ? ` → ${esc(c.destination)}` : ""),
+    ...(c.ageGroup && c.ageGroup !== "aikuinen" ? [esc(AGE_LABEL[c.ageGroup] || "")] : []),
+    ...((c.tags || []).length ? [c.tags.map(esc).join(", ")] : []),
+  ].join(" · ");
+  return `<button type="button" class="drill-call" data-ref="${esc(c.shift.id)}|${esc(c.id)}">
+    <span class="urg sm" style="${u ? `background:${u.color}` : ""}">${u ? u.label : "–"}</span>
+    <span class="dc-body"><span class="dc-top"><b>${esc(c.code || "?")}</b> ${esc(name)}</span><span class="dc-meta">${meta}</span></span>
+    <span class="coderow-go">›</span>
+  </button>`;
+}
+function openDrillSheet(id) {
+  const d = statsDrill.get(id);
+  if (!d) return;
+  const calls = d.calls.slice().sort(newestCallFirst);
+  openModal(`${d.title} · ${calls.length}`, `
+    ${d.sub ? `<p class="muted">${esc(d.sub)}</p>` : ""}
+    <div class="drill-list">${calls.map(drillCallHtml).join("")}</div>
+  `);
+  document.querySelectorAll(".modal .drill-call").forEach((el) => {
+    el.onclick = () => openCallFromStats(el.dataset.ref);
+  });
+}
+function openCallFromStats(ref) {
+  const [sid, cid] = ref.split("|");
+  // Raaka keikka vuorolta, ei tilastojen kopiota (jossa on mukana vuoro).
+  const call = (getShift(sid)?.calls || []).find((x) => x.id === cid);
+  if (!call) return;
+  if (document.querySelector(".modal-wrap:not([data-closing])")) closeModal();
+  openCallForm(sid, call, { afterChange: () => renderStats() });
+}
+function sectionHtml(title, inner, sub = "") {
+  return `<h2 class="block-h">${title}${sub ? ` <span class="block-sub">${sub}</span>` : ""}</h2>${inner}`;
+}
+const pct = (n, tot) => (tot ? Math.round((n / tot) * 100) : 0);
+
+// --- Yleiskuva ---
+function statsOverviewHtml(s, calls, shifts) {
+  const aCount = calls.filter((c) => effectiveUrgency(c) === "A").length;
+  const tagCount = calls.reduce((n, c) => n + (c.tags || []).length, 0);
+  const latest = calls.slice().sort(newestCallFirst);
+  return `
+    <div class="kpis kpis-4">
+      ${kpi(s.shiftCount, "vuoroa")}
+      ${kpi(s.callCount, "keikkaa")}
+      ${kpi(s.hoursLogged + " h", "tuntia")}
+      ${kpi(s.callsPerShift, "keikkaa / vuoro")}
+    </div>
+    <div class="kpis kpis-4 kpis-2nd">
+      <button type="button" class="kpi kpi-drill" ${drillAttr("Kuljetetut", calls.filter((c) => c.disposition === "Kuljetettu"))}><div class="kpi-val">${s.transportRate} %</div><div class="kpi-lab">kuljetettu</div></button>
+      <button type="button" class="kpi kpi-drill" ${drillAttr("A-tehtävät", calls.filter((c) => effectiveUrgency(c) === "A"))}><div class="kpi-val">${aCount}</div><div class="kpi-lab">A-tehtävää</div></button>
+      <button type="button" class="kpi kpi-drill" ${drillAttr("Keikat, joissa toimenpide", calls.filter((c) => (c.tags || []).length))}><div class="kpi-val">${tagCount}</div><div class="kpi-lab">toimenpidettä</div></button>
+      ${kpi(s.distinctCodes, "eri koodia")}
+    </div>
+
+    ${statsGran === "all" ? internshipHtml(s) : ""}
+    ${insightsHtml(s)}
+
+    ${sectionHtml("Viimeisimmät keikat", `
+      <div class="drill-list card-list">${latest.slice(0, 5).map(drillCallHtml).join("")}</div>
+      ${latest.length > 5 ? `<button type="button" class="btn ghost show-all" ${drillAttr("Kaikki keikat", calls)}>Näytä kaikki ${latest.length} keikkaa</button>` : ""}`)}
+
+    ${shiftsListHtml(shifts)}
+    ${recordsHtml(shifts)}
+    ${achievementsHtml(s)}
+  `;
+}
+// Vuorot listana: mitä kussakin vuorossa tapahtui.
+function shiftsListHtml(shifts) {
+  if (!shifts.length) return "";
+  const sorted = shifts.slice().sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : shiftStartMin(b) - shiftStartMin(a)));
+  const shown = statsShowAllShifts ? sorted : sorted.slice(0, 6);
+  const rows = shown.map((sh) => {
+    const cs = sh.calls || [];
+    const tr = cs.filter((c) => c.disposition === "Kuljetettu").length;
+    const a = cs.filter((c) => effectiveUrgency(c) === "A").length;
+    const tags = cs.reduce((n, c) => n + (c.tags || []).length, 0);
+    const st = findStation(sh.station);
+    return `<button type="button" class="shift-row" data-goshift="${esc(sh.id)}" style="--sc:${st?.color || "var(--primary)"}">
+      <span class="sr-date"><b>${dayLabel(sh.date)}</b><small>${esc(shiftTypeName(sh))}${st ? " · " + esc(st.name) : ""}${sh.unit ? " · " + esc(sh.unit) : ""}</small></span>
+      <span class="sr-nums">
+        <span><b>${cs.length}</b> keikkaa</span>
+        ${tr ? `<span><b>${tr}</b> kulj.</span>` : ""}
+        ${a ? `<span class="sr-a"><b>${a}</b> A</span>` : ""}
+        ${tags ? `<span><b>${tags}</b> toimenp.</span>` : ""}
+      </span>
+      <span class="coderow-go">›</span>
+    </button>`;
+  }).join("");
+  return sectionHtml("Vuorot", `<div class="list compact">${rows}</div>
+    ${sorted.length > shown.length ? `<button type="button" class="btn ghost show-all" id="st-allshifts">Näytä kaikki ${sorted.length} vuoroa</button>` : ""}`, `${shifts.length}`);
+}
+// Ennätykset: kiinnostavimmat yksittäiset vuorot jaksolta.
+function recordsHtml(shifts) {
+  if (shifts.length < 2) return "";
+  const best = (fn) => shifts.reduce((b, sh) => (fn(sh) > (b ? fn(b) : 0) ? sh : b), null);
+  const n = (sh) => (sh.calls || []).length;
+  const recs = [
+    ["Vilkkain vuoro", n, "keikkaa"],
+    ["Eniten kuljetuksia", (sh) => (sh.calls || []).filter((c) => c.disposition === "Kuljetettu").length, "kuljetusta"],
+    ["Eniten A-tehtäviä", (sh) => (sh.calls || []).filter((c) => effectiveUrgency(c) === "A").length, "A-tehtävää"],
+    ["Eniten toimenpiteitä", (sh) => (sh.calls || []).reduce((k, c) => k + (c.tags || []).length, 0), "toimenpidettä"],
+    ["Monipuolisin vuoro", (sh) => new Set((sh.calls || []).map((c) => c.code).filter(Boolean)).size, "eri koodia"],
+  ].map(([label, fn, unit]) => {
+    const sh = best(fn);
+    return sh && fn(sh) ? `<button type="button" class="ranked drill" data-goshift="${esc(sh.id)}">
+      <span class="cname">${label}</span><span class="muted small">${dayLabel(sh.date)}</span><span class="rcount">${fn(sh)}</span><span class="rec-unit muted small">${unit}</span><span class="coderow-go">›</span>
+    </button>` : "";
+  }).join("");
+  return recs ? sectionHtml("Ennätykset", `<div class="list compact">${recs}</div>`) : "";
+}
+
+// --- Tehtävät ---
+function statsTasksHtml(s, calls) {
+  const byCat = groupCalls(calls, (c) => {
+    const info = CODE_MAP.get((c.code || "").toUpperCase());
+    return info ? `${info.lead} · ${info.category}` : (c.code ? "Tuntematon koodi" : "Koodi puuttuu");
+  });
+  const byCode = groupCalls(calls, (c) => (c.code || "").toUpperCase());
+  const byUrg = ["A", "B", "C", "D"].map((k) => [k, calls.filter((c) => effectiveUrgency(c) === k)]);
+  const byLead = groupCalls(calls, (c) => CODE_MAP.get((c.code || "").toUpperCase())?.lead || "Muu");
+  const trans = groupCalls(calls.filter((c) => c.disposition === "Kuljetettu" && c.urgency && c.transportUrgency && c.urgency !== c.transportUrgency),
+    (c) => `${c.urgency} → ${c.transportUrgency}`);
+  return `
+    ${sectionHtml("Kiireellisyys", `<div class="list compact">${byUrg.map(([k, cs]) =>
+      drillRowHtml(`${k} · ${URGENCY[k].desc}`, cs, { color: URGENCY[k].color, max: calls.length, title: `Kiireellisyys ${k}` })).join("")}</div>
+      <p class="muted small">Kuljetetuilla kuljetuksen kiireellisyys, muilla hälytysaste.</p>`)}
+
+    ${sectionHtml("Tehtäväluokat", `<div class="list compact">${byCat.map(([k, cs]) =>
+      drillRowHtml(k, cs, { color: leadColor(k.split(" · ")[0]), extra: urgMiniHtml(cs) })).join("")}</div>`, `${byCat.length}`)}
+
+    ${sectionHtml("Kaikki tehtäväkoodit", `<div class="list compact">${byCode.map(([code, cs]) => {
+      const info = CODE_MAP.get(code);
+      return drillRowHtml(info?.name || "Tuntematon koodi", cs, { code, color: info?.color || "var(--muted)", extra: urgMiniHtml(cs), title: `${code} ${info?.name || ""}` });
+    }).join("")}</div>`, `${byCode.length} eri koodia`)}
+
+    ${byLead.length > 1 ? sectionHtml("Johtovastuu", `<div class="list compact">${byLead.map(([k, cs]) =>
+      drillRowHtml(k, cs, { color: leadColor(k), max: calls.length })).join("")}</div>`) : ""}
+
+    ${sectionHtml("Hälytys → kuljetus", s.compare.total ? `
+      <div class="kpis">
+        ${kpi(s.compare.changeRate + " %", "kiireellisyys muuttui")}
+        ${kpi(s.compare.urgDown, "laski (esim. B→C)")}
+        ${kpi(s.compare.urgUp, "nousi (esim. C→B)")}
+      </div>
+      <p class="muted" style="margin-top:10px">${s.compare.urgSame}/${s.compare.total} kuljetuksessa kiireellisyys pysyi samana · koodi muuttui ${s.compare.codeChanged} kertaa</p>
+      ${trans.length ? `<div class="list compact" style="margin-top:10px">${trans.map(([k, cs]) => drillRowHtml(k, cs, { title: `Kiireellisyys muuttui ${k}` })).join("")}</div>` : ""}
+    ` : `<p class="muted">Ei vielä kuljetuksia, joissa sekä hälytys- että kuljetusaste on kirjattu.</p>`)}
+
+    ${unseenHtml()}
+  `;
+}
+
+// --- Potilaat ja lopputulos ---
+function statsPatientsHtml(s, calls) {
+  const outcome = (c) => {
+    if (!c.disposition) return "Kesken";
+    if (c.disposition.startsWith("X-")) return c.disposition;
+    return c.disposition;
+  };
+  const byOutcome = groupCalls(calls, outcome);
+  const transported = calls.filter((c) => c.disposition === "Kuljetettu");
+  const byDest = groupCalls(transported, (c) => c.destination ? (c.tehoModule ? `${c.destination} · ${c.tehoModule}` : c.destination) : "Kohde puuttuu");
+  const maxDest = byDest[0]?.[1].length || 1;
+  const byTUrg = ["A", "B", "C", "D"].map((k) => [k, transported.filter((c) => (c.transportUrgency || c.urgency) === k)]);
+  const aged = calls.filter((c) => c.ageGroup);
+  return `
+    ${sectionHtml("Kuljetus", `<div class="ring-wrap">
+      <div class="ring" style="--p:${s.transportRate}"><span>${s.transportRate}%</span></div>
+      <div class="ring-info">
+        <h3>${s.transported} / ${s.callCount} kuljetettu</h3>
+        <p class="muted">${s.callCount - s.transported} ei kuljetusta</p>
+      </div>
+    </div>`)}
+
+    ${sectionHtml("Lopputulokset", `<div class="list compact">${byOutcome.map(([k, cs]) => {
+      const subs = k.startsWith("X-") ? groupCalls(cs, (c) => c.xSub) : [];
+      const extra = subs.length ? `<span class="dr-subs">${subs.map(([x, xs]) => `${esc(x)} ×${xs.length}`).join(" · ")}</span>` : "";
+      return drillRowHtml(k === "Kuljetettu" ? "Kuljetettu" : k, cs, { max: calls.length, color: k === "Kuljetettu" ? "var(--primary)" : k === "Kesken" ? "#f5b301" : "#8a8f98", extra });
+    }).join("")}</div>`)}
+
+    ${transported.length ? sectionHtml("Kuljetuskohteet", `<div class="list compact">${byDest.map(([k, cs]) =>
+      drillRowHtml(k, cs, { max: maxDest, extra: `<span class="dr-subs">${pct(cs.length, transported.length)} % kuljetuksista</span>` })).join("")}</div>`, `${byDest.length}`) : ""}
+
+    ${transported.length ? sectionHtml("Kuljetuksen kiireellisyys", `<div class="list compact">${byTUrg.map(([k, cs]) =>
+      drillRowHtml(`${k} · ${URGENCY[k].desc}`, cs, { color: URGENCY[k].color, max: transported.length, title: `Kuljetus ${k}` })).join("")}</div>`) : ""}
+
+    ${sectionHtml("Ikäryhmät", aged.length ? `<div class="list compact">${AGE_GROUPS.map((a) =>
+      drillRowHtml(`${a.label} (${a.hint})`, calls.filter((c) => c.ageGroup === a.id), { color: AGE_COLORS[a.id], extra: urgMiniHtml(calls.filter((c) => c.ageGroup === a.id)) })).join("")}
+      ${calls.length - aged.length ? drillRowHtml("Ikäryhmä kirjaamatta", calls.filter((c) => !c.ageGroup), { color: "var(--muted)" }) : ""}</div>`
+      : `<p class="muted">Ikäryhmää ei ole vielä kirjattu yhteenkään keikkaan. Sen voi valita keikkalomakkeen kohdasta Potilas.</p>`)}
+  `;
+}
+
+// --- Toimenpiteet ja oppiminen ---
+function statsProceduresHtml(s, calls, shifts) {
+  const byTag = groupCalls(calls, (c) => c.tags || []);
+  const notes = [
+    ...calls.filter((c) => (c.reflection || "").trim()).map((c) => ({ date: c.shift.date, min: callShiftMinute(c.shift, c), text: c.reflection, call: c })),
+    ...shifts.filter((sh) => (sh.notes || "").trim()).map((sh) => ({ date: sh.date, min: -2, text: sh.notes, shift: sh })),
+  ].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : b.min - a.min));
+  return `
+    ${sectionHtml("Toimenpiteet ja merkittävät tapaukset", byTag.length
+      ? `<div class="list compact">${byTag.map(([k, cs]) => drillRowHtml(k, cs, { color: "#8b5cf6", extra: urgMiniHtml(cs) })).join("")}</div>`
+      : `<p class="muted">Ei vielä merkittyjä toimenpiteitä. Ne valitaan keikkalomakkeen kohdasta Merkittävät tapaukset / toimenpiteet.</p>`, byTag.length ? `${byTag.length} eri` : "")}
+
+    ${goalsSectionHtml(s)}
+
+    ${sectionHtml("Oppimispäiväkirja", notes.length ? `<div class="list compact">${notes.map((n) => n.call
+      ? `<button type="button" class="note-row" data-ref="${esc(n.call.shift.id)}|${esc(n.call.id)}">
+          <span class="nr-head">${dayLabel(n.date)} · <b>${esc(n.call.code || "?")}</b> ${esc(n.call.codeName || CODE_MAP.get(n.call.code)?.name || "")}</span>
+          <span class="nr-text">${esc(n.text)}</span></button>`
+      : `<button type="button" class="note-row" data-goshift="${esc(n.shift.id)}">
+          <span class="nr-head">${dayLabel(n.date)} · vuoron muistiinpano</span>
+          <span class="nr-text">${esc(n.text)}</span></button>`).join("")}</div>`
+      : `<p class="muted">Ei vielä reflektioita. Keikan reflektio ja vuoron päivän oppi kertyvät tähän.</p>`, notes.length ? `${notes.length}` : "")}
+  `;
+}
+
+// --- Ajankohta ---
+function statsTimeHtml(s) {
+  return `
+    ${sectionHtml("Aktiivisuuskartta", `<div class="card">${heatmapHtml(s)}</div>`, "viimeiset 15 viikkoa")}
+    <h2 class="block-h">Aktiivisuus ajan myötä</h2>
+    <div class="seg toggle-seg" id="act-toggle">
+      <button type="button" data-m="day" class="${statsActivityMode === "day" ? "on" : ""}">Päivittäin</button>
+      <button type="button" data-m="week" class="${statsActivityMode === "week" ? "on" : ""}">Viikoittain</button>
+    </div>
+    <div class="card chart-card">${activityChartHtml(s)}</div>
+    ${sectionHtml("Keikat kellonajoittain", `<div class="card chart-card">
+      ${hourHistHtml(s.hourHist, "var(--primary)")}
+      ${s.untimedCalls ? `<p class="muted small">${s.untimedCalls} keikkaa ilman kellonaikaa ei näy tässä.</p>` : ""}
+    </div>`)}
+    ${sectionHtml("Vuorokaudenaika × kiireellisyys", `<p class="muted small">Mihin aikaan tulee minkä kiireellisyyden ja tyyppisiä tehtäviä.</p><div class="card">${daypartHtml(s.dayparts)}</div>`)}
+    ${sectionHtml("Viikonpäivät", `<div class="card chart-card">${weekdayHtml(s.weekdayHist)}</div>`)}
+    ${s.shiftTypeCount.night ? sectionHtml("Päivä- vs. yövuoro", `<div class="cmp-grid">${shiftTypeHtml(s)}</div>`) : ""}
+  `;
 }
 function statsPeriodBarHtml() {
   const gran = `
@@ -2045,19 +2287,8 @@ function shortDate(iso) {
 function kpi(value, label) {
   return `<div class="kpi"><div class="kpi-val">${esc(String(value))}</div><div class="kpi-lab">${esc(label)}</div></div>`;
 }
-// Ikäryhmäjakauma. Näkyy vasta, kun ikäryhmä on kirjattu ainakin kerran.
+// Ikäryhmien värit tilastoissa.
 const AGE_COLORS = { lapsi: "#0ea5b7", aikuinen: "var(--primary)", iakas: "#8b5cf6" };
-function ageHtml(s) {
-  const known = AGE_GROUPS.reduce((n, a) => n + s.byAge[a.id], 0);
-  if (!known) return "";
-  const max = Math.max(1, ...AGE_GROUPS.map((a) => s.byAge[a.id]));
-  const missing = s.callCount - known;
-  return `<h2 class="block-h">Potilaat ikäryhmittäin</h2>
-    <div class="card">
-      ${AGE_GROUPS.map((a) => bar(`${a.label} ${a.hint}`, s.byAge[a.id], max, AGE_COLORS[a.id])).join("")}
-      ${missing ? `<p class="muted small" style="margin:8px 0 0">${missing} keikassa ikäryhmää ei ole kirjattu.</p>` : ""}
-    </div>`;
-}
 
 // Mitä ensihoidon tehtävätyyppejä ei ole vielä nähty koko jakson aikana.
 // Logistiikkatehtävät (siirrot, varallaolo, aikatilaukset) eivät ole
